@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>LeviTSnake</title>
+    <style>
+        body { text-align: center; font-family: Arial; background: #111; color: white; }
+        canvas { background: #222; display: block; margin: 20px auto; }
+        button { padding: 10px 20px; font-size: 18px; margin-top: 10px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<h1>LeviTSnake</h1>
+<canvas id="gameCanvas" width="600" height="600"></canvas>
+<button id="startBtn">Start Game</button>
+<button id="restartBtn" style="display:none;">Restart Game</button>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const gridSize = 20;
+const cols = canvas.width / gridSize;
+const rows = canvas.height / gridSize;
+
+let snake, direction, dots, growQueue, gameRunning;
+let snakeColor = "lime";
+
+const dotTypes = [
+    {color: "white", growth: 1},
+    {color: "blue", growth: 5},
+    {color: "green", growth: 10}
+];
+
+function initGame(){
+    snake = [{x: Math.floor(cols/2), y: Math.floor(rows/2)}]; // Start with 1 block
+    direction = {x:0, y:0};
+    dots = [];
+    growQueue = 0;
+    gameRunning = true;
+
+    // Spawn initial dots
+    for(let i=0;i<10;i++) spawnDot();
+}
+
+document.addEventListener("keydown", e => {
+    if(!gameRunning) return;
+    if(e.key === "ArrowUp" && direction.y !== 1) direction = {x:0, y:-1};
+    if(e.key === "ArrowDown" && direction.y !== -1) direction = {x:0, y:1};
+    if(e.key === "ArrowLeft" && direction.x !== 1) direction = {x:-1, y:0};
+    if(e.key === "ArrowRight" && direction.x !== -1) direction = {x:1, y:0};
+});
+
+function spawnDot(){
+    let type = dotTypes[Math.floor(Math.random() * dotTypes.length)];
+    dots.push({
+        x: Math.floor(Math.random() * cols),
+        y: Math.floor(Math.random() * rows),
+        color: type.color,
+        growth: type.growth
+    });
+}
+
+function gameStep(){
+    if(!gameRunning) return;
+
+    // Move snake
+    let head = {
+        x: snake[snake.length-1].x + direction.x,
+        y: snake[snake.length-1].y + direction.y
+    };
+
+    // Wrap-around walls
+    if(head.x >= cols) head.x = 0;
+    if(head.x < 0) head.x = cols - 1;
+    if(head.y >= rows) head.y = 0;
+    if(head.y < 0) head.y = rows - 1;
+
+    snake.push(head);
+
+    // Check collision with dots
+    for(let i = dots.length-1; i >= 0; i--){
+        let d = dots[i];
+        if(head.x === d.x && head.y === d.y){
+            growQueue += d.growth; // grow tail according to dot
+            dots.splice(i, 1); // remove dot
+            spawnDot(); // spawn a new dot
+        }
+    }
+
+    // Grow tail
+    if(growQueue > 0){
+        growQueue -= 1;
+    } else {
+        snake.shift(); // move snake by removing tail
+    }
+
+    drawGame();
+}
+
+function drawGame(){
+    ctx.fillStyle = "#222";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    // Draw dots
+    dots.forEach(d=>{
+        ctx.fillStyle = d.color;
+        ctx.fillRect(d.x*gridSize, d.y*gridSize, gridSize, gridSize);
+    });
+
+    // Draw snake
+    snake.forEach(s=>{
+        ctx.fillStyle = snakeColor;
+        ctx.fillRect(s.x*gridSize, s.y*gridSize, gridSize, gridSize);
+    });
+}
+
+function startGameLoop(){
+    setInterval(gameStep, 200); // move every 200ms
+}
+
+// Buttons
+const startBtn = document.getElementById("startBtn");
+const restartBtn = document.getElementById("restartBtn");
+
+startBtn.addEventListener("click", ()=>{
+    initGame();
+    gameRunning = true;
+    startBtn.style.display = "none";
+    restartBtn.style.display = "inline-block";
+    startGameLoop();
+});
+
+restartBtn.addEventListener("click", ()=>{
+    initGame();
+});
+</script>
+</body>
+</html>
